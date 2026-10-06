@@ -11,6 +11,8 @@ path = sys.argv[1]
 atm = sys.argv[2]
 pop = sys.argv[3]
 final_output = sys.argv[4]
+offset = int(sys.argv[5])
+
 
 # Load atm
 file_atm = h5py.File(path+atm,'r')
@@ -31,10 +33,10 @@ ntx, n_step, n_lvl, nz = file_pop[2].data.shape
 # If this makes sense, we proceed to merge the data:
 
 # Perform the needed reshapes and cuouts to agree with the pops:
-T_cutout = np.asarray(file_atm['Temperature']).reshape(nt*nx, n_step, nz)[:ntx,:,:]
-P_cutout = np.asarray(file_atm['Pressure']).reshape(nt*nx, n_step, nz)[:ntx,:,:]
-Ne_cutout = np.asarray(file_atm['Electron_density']).reshape(nt*nx, n_step, nz)[:ntx,:,:]
-V_cutout = np.asarray(file_atm['LOS_velocity']).reshape(nt*nx, n_step, nz)[:ntx,:,:]
+T_cutout = np.asarray(file_atm['Temperature']).reshape(nt*nx, n_step, nz)[offset:offset+ntx,:,:]
+P_cutout = np.asarray(file_atm['Pressure']).reshape(nt*nx, n_step, nz)[offset:offset+ntx,:,:]
+Ne_cutout = np.asarray(file_atm['Electron_density']).reshape(nt*nx, n_step, nz)[offset:offset+ntx,:,:]
+V_cutout = np.asarray(file_atm['LOS_velocity']).reshape(nt*nx, n_step, nz)[offset:offset+ntx,:,:]
 
 # Create some sort of dictionary to save the cube and the corresponding coordinates:
 data_to_save = {
