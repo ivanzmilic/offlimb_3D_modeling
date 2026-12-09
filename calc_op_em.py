@@ -213,8 +213,31 @@ def calc_op_em(param_ray, wavelengths, refine =0, s1d=None, dz_cal=0.0):
     # Doppler width in frequency units:
     dl_D = (dv_D / const.c.cgs.value) * llambda0
     dnu_D = (dv_D / const.c.cgs.value) * nu0
+    
     # Damping:
-    a = gamma / dnu_D
+    # Add an estimate total range of the damping parameter, including collisional broadening (van der Waals) and natural broadening:
+    # Damping: radiative + van der Waals (Unsold, as in SNAPI).
+    # Ca II K: 4s 2S1/2 (E=0) - 4p 2P3/2 (E=25414.40 cm^-1); Ca II ionisation 95751.87 cm^-1.
+    # Ion -> Unsold with effective charge Z = 2
+    E_ion, E_l, E_u = 95751.87, 0.0, 25414.40                # cm^-1
+    R_inf = 109737.316                                       # cm^-1  (snapi: 2.18e-11 erg)
+    n2_l = 4.0 * R_inf / (E_ion - E_l)                       # n_eff^2, factor (z+1)^2 = 4
+    n2_u = 4.0 * R_inf / (E_ion - E_u)
+    r2_l = n2_l / 8.0 * (5.0 * n2_l + 1.0)                   # <r^2> [a0^2], Unsold, no l-term (as snapi)
+    r2_u = n2_u / 8.0 * (5.0 * n2_u + 1.0)
+    C6 = 1.41 * 6.46E-34 * (r2_u - r2_l)                     # ~1.0e-32 cgs
+    mu_CaH = const.u.cgs.value / (1.0/1.008 + 1.0/40.078)    # Ca-H reduced mass
+    v_rel = np.sqrt(8.0 * const.k_B.cgs.value * T_los / (np.pi * mu_CaH))
+    nHI_los = np.clip(nH_los - ne_los, 0.0, None)            # very approximate
+    gamma_vdw = 17.0 * v_rel**0.6 * C6**0.4 * nHI_los   # [s^-1]
+    
+    # Add this to the original natural broadening:
+    gamma = A_ul + gamma_vdw
+
+    # 1/4pi was missing in the original code. This now agrees with SNAPI (should still check if this is correct in vacuum, check Hubeny + Mihalas 2014????)
+    a = gamma / (4.0 * np.pi * dnu_D)                       
+
+    # a = gamma / dnu_D -> OLD
     # Shifted line center in wavelength units:
     delta_lambda = (v_los / const.c.cgs.value) * llambda0
     # Debug
